@@ -1,0 +1,531 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>FreshPredict — Produce Quality Intelligence</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+<style>
+  :root {
+    --bg: #f4f6fb; --sidebar-bg: #0d1730; --sidebar-text: #b9c2dc; --card-bg: #ffffff;
+    --text-dark: #12172b; --text-muted: #6b7488; --accent-teal: #17a888; --accent-purple: #7c6ff0;
+    --accent-orange: #f2a950; --accent-red: #ef6f6c; --border: #e7eaf3;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; background: var(--bg); color: var(--text-dark); display: flex; min-height: 100vh; }
+  .sidebar { width: 240px; background: var(--sidebar-bg); color: var(--sidebar-text); display: flex; flex-direction: column; padding: 24px 16px; flex-shrink: 0; }
+  .brand { display: flex; align-items: center; gap: 10px; padding: 0 8px 24px 8px; }
+  .brand-icon { width: 38px; height: 38px; border-radius: 10px; background: linear-gradient(135deg, var(--accent-teal), var(--accent-purple)); display: flex; align-items: center; justify-content: center; font-size: 18px; }
+  .brand-title { font-weight: 700; color: #fff; font-size: 15px; }
+  .brand-sub { font-size: 10px; letter-spacing: 0.08em; color: #7d87a6; }
+  .nav-section-label { font-size: 10px; letter-spacing: 0.1em; color: #5c6689; margin: 18px 8px 8px; text-transform: uppercase; }
+  .nav-item { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 8px; cursor: pointer; font-size: 14px; color: var(--sidebar-text); margin-bottom: 2px; }
+  .nav-item:hover { background: #16213f; }
+  .nav-item.active { background: #133a33; color: #fff; }
+  .nav-item .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--accent-teal); opacity: 0; }
+  .nav-item.active .dot { opacity: 1; }
+  .main { flex: 1; padding: 28px 36px; overflow-y: auto; }
+  .topbar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; }
+  .topbar-title { font-size: 13px; color: var(--text-muted); display:flex; align-items:center; gap:8px;}
+  .status-pill { background: #e9fbf6; color: var(--accent-teal); padding: 4px 10px; border-radius: 20px; font-size: 12px; font-weight: 600; }
+  .status-pill.bad { background: #fdeeee; color: var(--accent-red); }
+  .status-pill.live { background: #fff3e0; color: var(--accent-orange); }
+  .hero { background: radial-gradient(circle at top right, #16264d, #0d1730); border-radius: 18px; padding: 32px; color: #fff; margin-bottom: 20px; display: flex; justify-content: space-between; align-items: center; }
+  .hero h1 { margin: 6px 0 8px; font-size: 26px; }
+  .hero p { color: #a9b3d1; margin: 0; max-width: 520px; font-size: 14px; }
+  .hero-eyebrow { font-size: 11px; letter-spacing: 0.12em; color: var(--accent-teal); text-transform: uppercase; font-weight: 700;}
+  .hero-badge { background: rgba(255,255,255,0.08); border-radius: 12px; padding: 16px 20px; font-size: 12px; color: #cfd6ec; }
+  section { display: none; }
+  section.active { display: block; }
+  h2.section-title { font-size: 18px; margin: 0 0 4px; }
+  p.section-sub { color: var(--text-muted); font-size: 13px; margin: 0 0 18px; }
+  .grid { display: grid; gap: 16px; }
+  .grid-4 { grid-template-columns: repeat(4, 1fr); }
+  .grid-3 { grid-template-columns: repeat(3, 1fr); }
+  .grid-2 { grid-template-columns: 1fr 1fr; }
+  .card { background: var(--card-bg); border: 1px solid var(--border); border-radius: 14px; padding: 20px; }
+  .stat-label { font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-muted); font-weight: 600; }
+  .stat-value { font-size: 26px; font-weight: 700; margin: 6px 0 4px; }
+  .stat-value small { font-size: 13px; color: var(--text-muted); font-weight: 500; }
+  .stat-foot { font-size: 12px; color: var(--text-muted); }
+  .bar-track { height: 5px; background: #eef0f8; border-radius: 4px; margin-top: 10px; overflow: hidden; }
+  .bar-fill { height: 100%; border-radius: 4px; }
+  .chart-card h3 { margin: 0 0 2px; font-size: 15px; }
+  .chart-card p { margin: 0 0 14px; font-size: 12px; color: var(--text-muted); }
+  canvas { max-height: 240px; }
+  form#predictForm { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .field { display: flex; flex-direction: column; gap: 6px; }
+  .field label { font-size: 12px; font-weight: 600; color: var(--text-muted); }
+  .field select, .field input { padding: 10px 12px; border-radius: 8px; border: 1px solid var(--border); font-size: 14px; background: #fbfcfe; }
+  .predict-btn { grid-column: span 2; margin-top: 6px; background: var(--accent-teal); color: #fff; border: none; padding: 13px; border-radius: 10px; font-size: 14px; font-weight: 700; cursor: pointer; }
+  .predict-btn:disabled { opacity: 0.6; }
+  .result-card { margin-top: 18px; padding: 20px; border-radius: 14px; display: none; }
+  .result-card.good { background: #e9fbf6; border: 1px solid #b8ecdd; }
+  .result-card.bad { background: #fdeeee; border: 1px solid #f6c9c8; }
+  .result-title { font-size: 22px; font-weight: 800; margin: 0 0 4px; }
+  .result-card.good .result-title { color: #0d7a5f; }
+  .result-card.bad .result-title { color: #c14442; }
+  .result-sub { font-size: 13px; color: var(--text-muted); }
+  .prob-bar { height: 8px; border-radius: 6px; background: #e4e8f2; margin-top: 12px; overflow: hidden; }
+  .prob-fill { height: 100%; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th, td { text-align: left; padding: 9px 10px; border-bottom: 1px solid var(--border); }
+  th { color: var(--text-muted); font-weight: 600; font-size: 11px; text-transform: uppercase; }
+  .pill { padding: 3px 9px; border-radius: 20px; font-size: 12px; font-weight: 600; }
+  .pill.good { background: #e9fbf6; color: var(--accent-teal); }
+  .pill.bad { background: #fdeeee; color: var(--accent-red); }
+  .metric-row { display: flex; justify-content: space-between; padding: 9px 0; border-bottom: 1px solid var(--border); font-size: 13px; }
+  .metric-row:last-child { border-bottom: none; }
+  .metric-row span:last-child { font-weight: 700; }
+  .loading { color: var(--text-muted); font-size: 13px; padding: 20px; }
+  code { background: #f1f3f9; padding: 1px 6px; border-radius: 4px; font-size: 12px; }
+  .pulse { display:inline-block; width:7px; height:7px; border-radius:50%; background: var(--accent-teal); margin-right:6px; animation: pulse 1.4s infinite; }
+  @keyframes pulse { 0% { opacity: 1; } 50% { opacity: 0.3; } 100% { opacity: 1; } }
+  .warn-box { background: #fff8ec; border: 1px solid #f3dfae; border-radius: 10px; padding: 12px 16px; font-size: 13px; color: #7a5a12; margin-bottom: 16px; }
+</style>
+</head>
+<body>
+
+<div class="sidebar">
+  <div class="brand">
+    <div class="brand-icon">🍊</div>
+    <div><div class="brand-title">FreshPredict</div><div class="brand-sub">PRODUCE QUALITY AI</div></div>
+  </div>
+
+  <div class="nav-section-label">Workspace</div>
+  <div class="nav-item active" data-target="overview"><span class="dot"></span>Overview</div>
+  <div class="nav-item" data-target="dataset"><span class="dot"></span>Dataset</div>
+  <div class="nav-item" data-target="eda"><span class="dot"></span>EDA</div>
+
+  <div class="nav-section-label">Feature Engineering</div>
+  <div class="nav-item" data-target="scaling"><span class="dot"></span>Feature Scaling</div>
+  <div class="nav-item" data-target="encoding"><span class="dot"></span>Encoding</div>
+  <div class="nav-item" data-target="missing"><span class="dot"></span>Missing Values</div>
+
+  <div class="nav-section-label">Machine Learning</div>
+  <div class="nav-item" data-target="predict"><span class="dot"></span>Predict</div>
+  <div class="nav-item" data-target="model"><span class="dot"></span>Model Info</div>
+  <div class="nav-item" data-target="live"><span class="dot"></span>Live Feed</div>
+</div>
+
+<div class="main">
+  <div class="topbar">
+    <div class="topbar-title">🍊 Produce Quality Analytics <span id="apiStatus" class="status-pill">checking…</span></div>
+    <div class="topbar-title" id="modelPill"></div>
+  </div>
+
+  <div class="hero">
+    <div>
+      <div class="hero-eyebrow">Storage Quality Intelligence</div>
+      <h1>Good day 👋</h1>
+      <p>Data loading → EDA → feature scaling → encoding → missing-value handling → a live, served model.</p>
+    </div>
+    <div class="hero-badge" id="heroBadge">Loading model info…</div>
+  </div>
+
+  <!-- OVERVIEW -->
+  <section id="overview" class="active">
+    <h2 class="section-title">Dataset snapshot</h2>
+    <p class="section-sub">At-a-glance stats, refreshed automatically every few seconds.</p>
+    <div class="grid grid-4" id="statCards"><div class="loading">Loading stats…</div></div>
+    <div class="grid grid-2" style="margin-top: 24px;">
+      <div class="card chart-card"><h3>Class distribution</h3><p>Good vs Bad storage outcomes</p><canvas id="classChart"></canvas></div>
+      <div class="card chart-card"><h3>Fruit distribution</h3><p>Record count per fruit type</p><canvas id="fruitChart"></canvas></div>
+    </div>
+  </section>
+
+  <!-- DATASET -->
+  <section id="dataset">
+    <h2 class="section-title">Dataset preview</h2>
+    <p class="section-sub">First rows of the cleaned training dataset.</p>
+    <div class="card" style="overflow-x:auto;"><table id="datasetTable"><tbody><tr><td class="loading">Loading…</td></tr></tbody></table></div>
+  </section>
+
+  <!-- EDA -->
+  <section id="eda">
+    <h2 class="section-title">Exploratory Data Analysis <span style="font-size:12px; color:var(--text-muted); font-weight:400;">— Session 5-8</span></h2>
+    <p class="section-sub">Data loading, structure, quality checks, univariate / bivariate / multivariate analysis.</p>
+    <div class="grid grid-3" id="edaStatCards" style="margin-bottom:20px;"><div class="loading">Loading…</div></div>
+    <div class="grid grid-2">
+      <div class="card chart-card"><h3>Target distribution</h3><img id="imgTarget" style="width:100%; border-radius:8px;" /></div>
+      <div class="card chart-card"><h3>Correlation matrix (multivariate)</h3><img id="imgCorr" style="width:100%; border-radius:8px;" /></div>
+    </div>
+    <div class="card chart-card" style="margin-top:16px;"><h3>Univariate — histograms</h3><img id="imgHist" style="width:100%; border-radius:8px;" /></div>
+    <div class="card chart-card" style="margin-top:16px;"><h3>Univariate — box plots (outliers)</h3><img id="imgBox" style="width:100%; border-radius:8px;" /></div>
+    <div class="card chart-card" style="margin-top:16px;"><h3>Univariate — Fruit count plot</h3><img id="imgCount" style="width:100%; border-radius:8px; max-width:500px;" /></div>
+    <div class="card chart-card" style="margin-top:16px;"><h3>Bivariate — numeric features vs Class</h3><img id="imgBiNum" style="width:100%; border-radius:8px;" /></div>
+    <div class="card chart-card" style="margin-top:16px;"><h3>Bivariate — Fruit vs Class</h3><img id="imgBiCat" style="width:100%; border-radius:8px; max-width:600px;" /></div>
+    <div class="card chart-card" style="margin-top:16px;"><h3>Multivariate — pairwise scatter matrix</h3><img id="imgPair" style="width:100%; border-radius:8px;" /></div>
+  </section>
+
+  <!-- SCALING -->
+  <section id="scaling">
+    <h2 class="section-title">Feature Scaling & Standardization <span style="font-size:12px; color:var(--text-muted); font-weight:400;">— Session 9-10</span></h2>
+    <p class="section-sub">Min-Max, Standard, and Robust scaling compared, plus a KNN accuracy experiment.</p>
+    <div class="grid grid-2">
+      <div class="card">
+        <h3 style="margin-top:0;">Before / after — one sample row</h3>
+        <div id="scalingSample"><div class="loading">Loading…</div></div>
+      </div>
+      <div class="card">
+        <h3 style="margin-top:0;">Does scaling change results? (KNN, k=7)</h3>
+        <div id="scalingExperiment"><div class="loading">Loading…</div></div>
+      </div>
+    </div>
+    <div class="card" style="margin-top:16px;">
+      <h3 style="margin-top:0;">Scaler comparison</h3>
+      <div id="scalerComparisonTable"><div class="loading">Loading…</div></div>
+    </div>
+  </section>
+
+  <!-- ENCODING -->
+  <section id="encoding">
+    <h2 class="section-title">Encoding Categorical Features <span style="font-size:12px; color:var(--text-muted); font-weight:400;">— Session 11-12</span></h2>
+    <p class="section-sub">One-Hot, Ordinal (pitfall demo), Target (K-fold, leak-free), and Embedding preview — all on "Fruit".</p>
+    <div class="grid grid-2">
+      <div class="card">
+        <h3 style="margin-top:0;">One-Hot Encoding</h3>
+        <div id="oneHotTable"><div class="loading">Loading…</div></div>
+      </div>
+      <div class="card">
+        <h3 style="margin-top:0;">Ordinal Encoding — the pitfall</h3>
+        <div id="ordinalWarning"></div>
+        <div id="ordinalTable"><div class="loading">Loading…</div></div>
+      </div>
+    </div>
+    <div class="card" style="margin-top:16px;">
+      <h3 style="margin-top:0;">Target Encoding (leak-free, K-fold + smoothing)</h3>
+      <div id="targetEncoding"><div class="loading">Loading…</div></div>
+    </div>
+    <div class="card" style="margin-top:16px;">
+      <h3 style="margin-top:0;">Encoder comparison</h3>
+      <div id="encoderComparisonTable"><div class="loading">Loading…</div></div>
+    </div>
+  </section>
+
+  <!-- MISSING VALUES -->
+  <section id="missing">
+    <h2 class="section-title">Handling Missing Values <span style="font-size:12px; color:var(--text-muted); font-weight:400;">— Session 13-14</span></h2>
+    <div class="warn-box" id="missingNote">This dataset has no real missing values — see note below once loaded.</div>
+    <div class="card">
+      <h3 style="margin-top:0;">Strategy comparison (same LogisticRegression, same split)</h3>
+      <div id="missingStrategyTable"><div class="loading">Loading…</div></div>
+    </div>
+    <div class="grid grid-2" style="margin-top:16px;">
+      <div class="card"><h3 style="margin-top:0;">Variance distortion from mean imputation</h3><div id="varianceDistortion"><div class="loading">Loading…</div></div></div>
+      <div class="card"><h3 style="margin-top:0;">Best practice recommendation</h3><p id="bestPractice" style="font-size:13px; color:var(--text-muted); line-height:1.6;"></p></div>
+    </div>
+  </section>
+
+  <!-- PREDICT -->
+  <section id="predict">
+    <h2 class="section-title">Predict storage quality</h2>
+    <p class="section-sub">Live inference from the trained champion model.</p>
+    <div class="grid grid-2">
+      <div class="card">
+        <form id="predictForm">
+          <div class="field"><label>Fruit</label>
+            <select name="Fruit" required>
+              <option value="Orange">Orange</option><option value="Pineapple">Pineapple</option>
+              <option value="Banana">Banana</option><option value="Tomato">Tomato</option>
+            </select>
+          </div>
+          <div class="field"><label>Temperature (°C)</label><input type="number" step="0.1" name="Temp" value="22" required></div>
+          <div class="field"><label>Humidity (%)</label><input type="number" step="0.1" name="Humid" value="95" required></div>
+          <div class="field"><label>Light (lux)</label><input type="number" step="0.01" name="Light" value="7.36" required></div>
+          <div class="field"><label>CO2 (ppm)</label><input type="number" step="0.1" name="CO2" value="361" required></div>
+          <button type="submit" class="predict-btn" id="predictBtn">Run prediction</button>
+        </form>
+        <div class="result-card" id="resultCard">
+          <div class="result-title" id="resultTitle"></div>
+          <div class="result-sub" id="resultSub"></div>
+          <div class="prob-bar"><div class="prob-fill" id="probFill"></div></div>
+        </div>
+      </div>
+      <div class="card">
+        <h3 style="margin-top:0;">How this works</h3>
+        <p style="font-size:13px; color:var(--text-muted); line-height:1.6;">
+          Inputs are sent to <code>POST /api/predict</code>, passed through the same fitted
+          One-Hot + StandardScaler transform used at training time, then scored by the
+          champion model. Every prediction also appears on the <b>Live Feed</b> tab in real time.
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <!-- MODEL INFO -->
+  <section id="model">
+    <h2 class="section-title">Champion model</h2>
+    <p class="section-sub">Test-set metrics for every candidate model trained.</p>
+    <div id="allModelMetrics" class="grid grid-2"><div class="loading">Loading…</div></div>
+  </section>
+
+  <!-- LIVE FEED -->
+  <section id="live">
+    <h2 class="section-title"><span class="pulse"></span>Live prediction feed</h2>
+    <p class="section-sub">Updates automatically every 2 seconds. Make a few predictions on the Predict tab to populate this.</p>
+    <div class="grid grid-3" style="margin-bottom:16px;">
+      <div class="card"><div class="stat-label">Predictions logged</div><div class="stat-value" id="liveTotal">0</div></div>
+      <div class="card"><div class="stat-label">Live Good rate</div><div class="stat-value" id="liveGoodRate">—</div></div>
+      <div class="card"><div class="stat-label">Auto-refresh</div><div class="stat-value" style="font-size:16px;"><span class="pulse"></span>Every 2s</div></div>
+    </div>
+    <div class="card" style="overflow-x:auto;">
+      <table id="liveTable"><thead><tr><th>Time</th><th>Fruit</th><th>Temp</th><th>Humid</th><th>Prediction</th><th>Confidence</th></tr></thead>
+      <tbody><tr><td class="loading" colspan="6">No predictions yet — try the Predict tab.</td></tr></tbody></table>
+    </div>
+  </section>
+</div>
+
+<script>
+const API = "";
+let classChartInstance = null, fruitChartInstance = null;
+let liveInterval = null;
+
+function goToTab(target) {
+  document.querySelectorAll(".nav-item").forEach(i => i.classList.remove("active"));
+  document.querySelectorAll("section").forEach(s => s.classList.remove("active"));
+  document.querySelector(`.nav-item[data-target="${target}"]`).classList.add("active");
+  document.getElementById(target).classList.add("active");
+  if (target === "eda") loadEda();
+  if (target === "scaling") loadScaling();
+  if (target === "encoding") loadEncoding();
+  if (target === "missing") loadMissing();
+  if (target === "model") loadModelInfo();
+}
+document.querySelectorAll(".nav-item").forEach(item => item.addEventListener("click", () => goToTab(item.dataset.target)));
+
+async function loadHealthAndModel() {
+  try {
+    const health = await fetch(API + "/api/health").then(r => r.json());
+    const pill = document.getElementById("apiStatus");
+    pill.textContent = health.model_loaded ? "Live" : "Model not loaded";
+    pill.classList.toggle("bad", !health.model_loaded);
+  } catch (e) {
+    document.getElementById("apiStatus").textContent = "Offline";
+    document.getElementById("apiStatus").classList.add("bad");
+  }
+  try {
+    const info = await fetch(API + "/api/model_info").then(r => r.json());
+    const metrics = info.test_metrics_all_models[info.champion_model];
+    document.getElementById("modelPill").innerHTML = `<span class="status-pill">Champion: ${info.champion_model}</span>`;
+    document.getElementById("heroBadge").innerHTML =
+      `<div style="font-size:11px; color:#8ea0cc; margin-bottom:4px;">CHAMPION MODEL</div>
+       <div style="font-weight:700; font-size:16px;">${info.champion_model.replace('_',' ')}</div>
+       <div style="font-size:11px; color:#8ea0cc; margin-top:6px;">Test ROC-AUC: ${metrics.roc_auc}</div>`;
+  } catch (e) {}
+}
+
+async function loadStats() {
+  try {
+    const s = await fetch(API + "/api/stats").then(r => r.json());
+    document.getElementById("statCards").innerHTML = `
+      <div class="card"><div class="stat-label">Total Records</div><div class="stat-value">${s.total_records.toLocaleString()}</div><div class="bar-track"><div class="bar-fill" style="width:100%; background:var(--accent-purple);"></div></div></div>
+      <div class="card"><div class="stat-label">Good Rate</div><div class="stat-value">${s.good_rate}<small>%</small></div><div class="bar-track"><div class="bar-fill" style="width:${s.good_rate}%; background:var(--accent-teal);"></div></div></div>
+      <div class="card"><div class="stat-label">Avg Temperature</div><div class="stat-value">${s.avg_temp}<small>°C</small></div><div class="bar-track"><div class="bar-fill" style="width:70%; background:var(--accent-orange);"></div></div></div>
+      <div class="card"><div class="stat-label">Avg Humidity</div><div class="stat-value">${s.avg_humidity}<small>%</small></div><div class="bar-track"><div class="bar-fill" style="width:${s.avg_humidity}%; background:var(--accent-red);"></div></div></div>`;
+
+    const classCtx = document.getElementById("classChart");
+    if (classChartInstance) classChartInstance.destroy();
+    classChartInstance = new Chart(classCtx, { type: "doughnut",
+      data: { labels: Object.keys(s.class_distribution), datasets: [{ data: Object.values(s.class_distribution), backgroundColor: ["#17a888", "#ef6f6c"] }] },
+      options: { plugins: { legend: { position: "bottom" } } } });
+
+    const fruitCtx = document.getElementById("fruitChart");
+    if (fruitChartInstance) fruitChartInstance.destroy();
+    fruitChartInstance = new Chart(fruitCtx, { type: "bar",
+      data: { labels: Object.keys(s.fruit_distribution), datasets: [{ data: Object.values(s.fruit_distribution), backgroundColor: "#7c6ff0", borderRadius: 6 }] },
+      options: { plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true } } } });
+  } catch (e) { document.getElementById("statCards").innerHTML = `<div class="loading">Could not load stats</div>`; }
+}
+
+async function loadDataset() {
+  try {
+    const d = await fetch(API + "/api/dataset_preview?limit=15").then(r => r.json());
+    const table = document.getElementById("datasetTable");
+    let html = "<thead><tr>" + d.columns.map(c => `<th>${c}</th>`).join("") + "</tr></thead><tbody>";
+    d.rows.forEach(row => {
+      html += "<tr>" + d.columns.map(c => {
+        if (c === "Class") { const cls = row[c] === "Good" ? "good" : "bad"; return `<td><span class="pill ${cls}">${row[c]}</span></td>`; }
+        const v = row[c]; return `<td>${typeof v === "number" ? v.toFixed(2) : v}</td>`;
+      }).join("") + "</tr>";
+    });
+    table.innerHTML = html + "</tbody>";
+  } catch (e) { document.getElementById("datasetTable").innerHTML = `<tr><td class="loading">Could not load dataset</td></tr>`; }
+}
+
+let edaLoaded = false;
+async function loadEda() {
+  if (edaLoaded) return;
+  try {
+    const d = await fetch(API + "/api/eda").then(r => r.json());
+    edaLoaded = true;
+    const s = d.summary;
+    document.getElementById("edaStatCards").innerHTML = `
+      <div class="card"><div class="stat-label">Rows</div><div class="stat-value">${s.structure.shape.rows.toLocaleString()}</div></div>
+      <div class="card"><div class="stat-label">Columns</div><div class="stat-value">${s.structure.shape.columns}</div></div>
+      <div class="card"><div class="stat-label">Duplicate rows found</div><div class="stat-value">${s.data_quality.duplicate_rows}</div><div class="stat-foot">${s.data_quality.duplicate_pct}% of raw data</div></div>`;
+    document.getElementById("imgTarget").src = API + "/reports/eda/target_distribution.png";
+    document.getElementById("imgCorr").src = API + "/reports/eda/multivariate_correlation.png";
+    document.getElementById("imgHist").src = API + "/reports/eda/univariate_histograms.png";
+    document.getElementById("imgBox").src = API + "/reports/eda/univariate_boxplots.png";
+    document.getElementById("imgCount").src = API + "/reports/eda/univariate_countplot.png";
+    document.getElementById("imgBiNum").src = API + "/reports/eda/bivariate_numeric_vs_target.png";
+    document.getElementById("imgBiCat").src = API + "/reports/eda/bivariate_fruit_vs_target.png";
+    document.getElementById("imgPair").src = API + "/reports/eda/multivariate_pairplot.png";
+  } catch (e) { document.getElementById("edaStatCards").innerHTML = `<div class="loading">Run <code>python src/eda.py</code> first.</div>`; }
+}
+
+let scalingLoaded = false;
+async function loadScaling() {
+  if (scalingLoaded) return;
+  try {
+    const d = await fetch(API + "/api/scaling").then(r => r.json());
+    scalingLoaded = true;
+    const sample = d.before_after_sample_row;
+    let sampleHtml = "<table><thead><tr><th>Feature</th><th>Raw</th><th>Min-Max</th><th>Standard</th><th>Robust</th></tr></thead><tbody>";
+    Object.keys(sample.raw).forEach(f => {
+      sampleHtml += `<tr><td>${f}</td><td>${sample.raw[f]}</td><td>${sample.minmax_scaled[f]}</td><td>${sample.standard_scaled[f]}</td><td>${sample.robust_scaled[f]}</td></tr>`;
+    });
+    document.getElementById("scalingSample").innerHTML = sampleHtml + "</tbody></table>";
+
+    const exp = d.knn_scaling_experiment;
+    document.getElementById("scalingExperiment").innerHTML = `
+      <div class="metric-row"><span>Accuracy (unscaled)</span><span>${exp.accuracy_unscaled}</span></div>
+      <div class="metric-row"><span>Accuracy (standardized)</span><span>${exp.accuracy_standardized}</span></div>
+      <div class="metric-row"><span>Gain from scaling</span><span>+${exp.accuracy_gain_pts} pts</span></div>`;
+
+    let compHtml = "<table><thead><tr><th>Scaler</th><th>Range</th><th>Uses</th><th>Outlier sensitivity</th><th>Best for</th></tr></thead><tbody>";
+    Object.entries(d.scaler_comparison).forEach(([name, v]) => {
+      compHtml += `<tr><td><b>${name}</b></td><td>${v.output_range}</td><td>${v.uses}</td><td>${v.outlier_sensitivity}</td><td>${v.best_for}</td></tr>`;
+    });
+    document.getElementById("scalerComparisonTable").innerHTML = compHtml + "</tbody></table>";
+  } catch (e) { document.getElementById("scalingSample").innerHTML = `<div class="loading">Run <code>python src/scaling.py</code> first.</div>`; }
+}
+
+let encodingLoaded = false;
+async function loadEncoding() {
+  if (encodingLoaded) return;
+  try {
+    const d = await fetch(API + "/api/encoding").then(r => r.json());
+    encodingLoaded = true;
+
+    let ohHtml = "<table><thead><tr><th>Fruit</th>" + Object.keys(d.one_hot.sample_table[0]).filter(k => k !== "Fruit").map(k => `<th>${k}</th>`).join("") + "</tr></thead><tbody>";
+    d.one_hot.sample_table.forEach(row => {
+      ohHtml += "<tr>" + Object.entries(row).map(([k, v]) => k === "Fruit" ? `<td><b>${v}</b></td>` : `<td>${v}</td>`).join("") + "</tr>";
+    });
+    document.getElementById("oneHotTable").innerHTML = ohHtml + "</tbody></table>";
+
+    document.getElementById("ordinalWarning").innerHTML = `<div class="warn-box">⚠️ ${d.ordinal_pitfall.warning}</div>`;
+    let ordHtml = "<table><thead><tr><th>Fruit</th><th>Ordinal code (arbitrary)</th></tr></thead><tbody>";
+    d.ordinal_pitfall.sample.forEach(row => { ordHtml += `<tr><td>${row.Fruit}</td><td>${row.ordinal_code}</td></tr>`; });
+    document.getElementById("ordinalTable").innerHTML = ordHtml + "</tbody></table>";
+
+    const te = d.target_encoding;
+    let teHtml = `<div class="metric-row"><span>Global Good rate</span><span>${te.global_good_rate}</span></div>`;
+    teHtml += "<table style='margin-top:10px;'><thead><tr><th>Fruit</th><th>Naive mean (leaks)</th></tr></thead><tbody>";
+    Object.entries(te.naive_means_per_fruit).forEach(([f, v]) => { teHtml += `<tr><td>${f}</td><td>${v}</td></tr>`; });
+    teHtml += "</tbody></table><p style='font-size:12px; color:var(--text-muted); margin-top:10px;'>" + te.note + "</p>";
+    document.getElementById("targetEncoding").innerHTML = teHtml;
+
+    let cmpHtml = "<table><thead><tr><th>Encoder</th><th>Output width</th><th>Needs label?</th><th>High cardinality</th><th>Leakage risk</th></tr></thead><tbody>";
+    Object.entries(d.encoder_comparison).forEach(([name, v]) => {
+      cmpHtml += `<tr><td><b>${name}</b></td><td>${v.output_width}</td><td>${v.needs_label}</td><td>${v.handles_high_cardinality}</td><td>${v.leakage_risk}</td></tr>`;
+    });
+    document.getElementById("encoderComparisonTable").innerHTML = cmpHtml + "</tbody></table>" +
+      `<p style="font-size:13px; margin-top:12px;"><b>Chosen for production:</b> ${d.chosen_encoder_for_production_pipeline}</p>`;
+  } catch (e) { document.getElementById("oneHotTable").innerHTML = `<div class="loading">Run <code>python src/encoding.py</code> first.</div>`; }
+}
+
+let missingLoaded = false;
+async function loadMissing() {
+  if (missingLoaded) return;
+  try {
+    const d = await fetch(API + "/api/missing_values").then(r => r.json());
+    missingLoaded = true;
+    document.getElementById("missingNote").textContent = d.note;
+
+    let stratHtml = "<table><thead><tr><th>Strategy</th><th>Accuracy</th><th>Rows used</th><th>Notes</th></tr></thead><tbody>";
+    const labels = { listwise_deletion: "Listwise Deletion", mean_imputation: "Mean Imputation", median_imputation: "Median Imputation", knn_imputation: "KNN Imputation (model-based)", missing_indicator: "Mean + Missing Indicator" };
+    Object.entries(d.strategy_comparison).forEach(([key, v]) => {
+      const note = v.rows_dropped_pct ? `${v.rows_dropped_pct}% rows dropped` : (v.engineered_columns ? `+${v.engineered_columns.length} indicator cols` : "");
+      stratHtml += `<tr><td><b>${labels[key] || key}</b></td><td>${v.accuracy}</td><td>${v.rows_used_for_training.toLocaleString()}</td><td>${note}</td></tr>`;
+    });
+    document.getElementById("missingStrategyTable").innerHTML = stratHtml + "</tbody></table>";
+
+    const vd = d.variance_distortion;
+    document.getElementById("varianceDistortion").innerHTML = `
+      <div class="metric-row"><span>Column</span><span>${vd.column}</span></div>
+      <div class="metric-row"><span>True variance</span><span>${vd.true_variance}</span></div>
+      <div class="metric-row"><span>Post-imputation variance</span><span>${vd.post_mean_imputation_variance}</span></div>
+      <div class="metric-row"><span>Variance shrinkage</span><span>${vd.variance_shrinkage_pct}%</span></div>`;
+
+    document.getElementById("bestPractice").textContent = d.best_practice_recommendation;
+  } catch (e) { document.getElementById("missingStrategyTable").innerHTML = `<div class="loading">Run <code>python src/missing_values.py</code> first.</div>`; }
+}
+
+document.getElementById("predictForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const btn = document.getElementById("predictBtn");
+  btn.disabled = true; btn.textContent = "Predicting…";
+  const fd = new FormData(e.target);
+  const payload = { Fruit: fd.get("Fruit"), Temp: parseFloat(fd.get("Temp")), Humid: parseFloat(fd.get("Humid")), Light: parseFloat(fd.get("Light")), CO2: parseFloat(fd.get("CO2")) };
+  try {
+    const res = await fetch(API + "/api/predict", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
+    const data = await res.json();
+    const card = document.getElementById("resultCard");
+    card.style.display = "block";
+    card.className = "result-card " + (data.prediction === "Good" ? "good" : "bad");
+    document.getElementById("resultTitle").textContent = (data.prediction === "Good" ? "✅ Good — safe to store" : "⚠️ Bad — quality risk");
+    document.getElementById("resultSub").textContent = `Model confidence: ${(data.probability_good * 100).toFixed(1)}% probability of Good · served by ${data.model_version}`;
+    const fill = document.getElementById("probFill");
+    fill.style.width = (data.probability_good * 100) + "%";
+    fill.style.background = data.prediction === "Good" ? "var(--accent-teal)" : "var(--accent-red)";
+  } catch (err) { alert("Prediction failed: " + err); }
+  finally { btn.disabled = false; btn.textContent = "Run prediction"; }
+});
+
+async function loadModelInfo() {
+  try {
+    const info = await fetch(API + "/api/model_info").then(r => r.json());
+    let html = "";
+    Object.entries(info.test_metrics_all_models).forEach(([name, metrics]) => {
+      const isChampion = name === info.champion_model;
+      html += `<div class="card" style="${isChampion ? 'border-color: var(--accent-teal); box-shadow: 0 0 0 2px rgba(23,168,136,0.15);' : ''}">
+        <h3 style="margin-top:0;">${name.replace('_',' ')} ${isChampion ? '👑' : ''}</h3>` +
+        Object.entries(metrics).map(([k, v]) => `<div class="metric-row"><span>${k}</span><span>${v}</span></div>`).join("") +
+        `</div>`;
+    });
+    document.getElementById("allModelMetrics").innerHTML = html;
+  } catch (e) { document.getElementById("allModelMetrics").innerHTML = `<div class="loading">Could not load model info</div>`; }
+}
+
+async function loadLiveFeed() {
+  try {
+    const d = await fetch(API + "/api/recent_predictions").then(r => r.json());
+    document.getElementById("liveTotal").textContent = d.total_logged;
+    document.getElementById("liveGoodRate").textContent = d.good_rate_pct !== null ? d.good_rate_pct + "%" : "—";
+    if (d.items.length === 0) return;
+    let html = "";
+    d.items.forEach(item => {
+      const time = new Date(item.timestamp * 1000).toLocaleTimeString();
+      const pillClass = item.prediction === "Good" ? "good" : "bad";
+      html += `<tr><td>${time}</td><td>${item.Fruit}</td><td>${item.Temp}°C</td><td>${item.Humid}%</td>
+        <td><span class="pill ${pillClass}">${item.prediction}</span></td><td>${(item.probability_good * 100).toFixed(1)}%</td></tr>`;
+    });
+    document.getElementById("liveTable").querySelector("tbody").innerHTML = html;
+  } catch (e) {}
+}
+
+// Init
+loadHealthAndModel();
+loadStats();
+loadDataset();
+loadLiveFeed();
+
+// Real-time polling — overview stats + live feed refresh automatically
+setInterval(loadStats, 8000);
+setInterval(loadLiveFeed, 2000);
+setInterval(loadHealthAndModel, 10000);
+</script>
+</body>
+</html>
